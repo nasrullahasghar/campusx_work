@@ -17,21 +17,21 @@ docs = [
 # Step 2: Initialize embedding model
 embedding_model = HuggingFaceEmbeddings(model_name='sentence-transformers/all-MiniLM-L6-v2')
 
-# Step 3: Create FIASS vector store in memory
-vectorstore = FAISS.from_documents(
+# Step 3: Create FAISS vectorstore from documents
+vectorstore  = FAISS.from_documents(
     documents=docs,
     embedding=embedding_model
 )
 
-# Step 4: Convert vectorstore into a retriever
-retriever  = vectorstore.as_retriever(
-    search_type = "mmr",     # <--- This enables MMR 
-    search_kwargs = {"k":3, "lambda_mult": 0.5} # k = top results, lambda_mult = relevance-diversity balance
+# Step 4: Enable MMR in retrievar
+retriever = vectorstore.as_retriever(
+    search_type = 'mmr',        # <--- This enables MMR
+    search_kwargs = {"k":3 , "lambda_mult":1}  # k = Top results , lambda_mult = relevence diversity balance (remains b/w 0 to 1)
 )
 
 query = "What is langchain?"
 results = retriever.invoke(query)
 
-for i, doc in enumerate(results):
-    print(f"\n--- Result {i+1} ---")
-    print(doc.page_content)
+for i, result in enumerate(results):
+    print(f"\n---- Result {i+1} ----")
+    print(f"---- Content ----\n{result.page_content}")

@@ -1,15 +1,20 @@
-import os
-os.environ["TRANSFORMERS_VERBOSITY"] = "error"
+import wikipedia
 from langchain_community.retrievers import WikipediaRetriever
 
-# Initialize the retriever with the correct language code "en"
-retriever = WikipediaRetriever(top_k_results=2, lang="en")
+wikipedia.set_user_agent(
+    "LangChainLearning/1.0 (contact: nasrullahasghar897@gmail.com)"
+)
 
-# Define your query
-query = "the geopolitical history of india and pakistan from the perspective of a chinese"
+# Initialize retriever
+retriever = WikipediaRetriever(
+    top_k_results=2,
+    lang='en',
+)
 
-# Get relevant Wikipedia documents
+query = "Historic Places in Pakistan"
 docs = retriever.invoke(query)
-for i , doc in enumerate(docs):
-    print(f"\n---Result {i+1}---")
-    print(f"Page Content:\n{doc.page_content}")
+
+for i, doc in enumerate(docs):
+    print(f"\n---- Result {i+1} ----")
+    print(f"Title: {doc.metadata.get('title', 'Unknown')}")
+    print(f"---- Content ----\n{doc.page_content}")

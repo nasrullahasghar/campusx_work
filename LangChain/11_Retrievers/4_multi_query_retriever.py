@@ -1,10 +1,10 @@
-import os
-from langchain_core.documents import Document
-from langchain_huggingface import HuggingFaceEmbeddings
-from langchain_community.vectorstores import FAISS
-from langchain_classic.retrievers import MultiQueryRetriever
-from langchain_groq import ChatGroq
 from dotenv import load_dotenv
+from langchain_groq import ChatGroq
+from langchain_core.documents import Document
+from langchain_community.vectorstores import FAISS
+from langchain_huggingface import HuggingFaceEmbeddings
+from langchain_classic.retrievers import MultiQueryRetriever
+
 load_dotenv()
 
 # Relevant health & wellness documents
@@ -17,40 +17,37 @@ all_docs = [
     Document(page_content="The solar energy system in modern homes helps balance electricity demand.", metadata={"source": "I1"}),
     Document(page_content="Python balances readability with power, making it a popular system design language.", metadata={"source": "I2"}),
     Document(page_content="Photosynthesis enables plants to produce energy by converting sunlight.", metadata={"source": "I3"}),
-    Document(page_content="The 2022 FIFA World Cup was held in Qatar and drew global energy and excitement.", metadata={"source": "I4"}),
+    Document(page_content="The 2026 FIFA World Cup was held in Mexico and USA drew global energy and excitement.", metadata={"source": "I4"}),
     Document(page_content="Black holes bend spacetime and store immense gravitational energy.", metadata={"source": "I5"}),
 ]
 
 embedding_model = HuggingFaceEmbeddings(model_name='sentence-transformers/all-MiniLM-L6-v2')
 
-vectorstore = FAISS.from_documents(
+vectorstore =  FAISS.from_documents(
     documents = all_docs,
     embedding = embedding_model
 )
 
-similarity_retriever = vectorstore.as_retriever(
-    search_type = "similarity",
-    search_kwargs = {"k":5}
-)
+similarity_retriever = vectorstore.as_retriever(search_type="similarity",kwargs={"k":5})
 
 multiquery_retriever = MultiQueryRetriever.from_llm(
-    retriever = vectorstore.as_retriever(search_kwargs = {"k":5}),
-    llm = ChatGroq(model_name="llama-3.1-8b-instant")
+    retriever = vectorstore.as_retriever(search_kwargs={"k":5}),
+    llm = ChatGroq(model="openai/gpt-oss-120b")
 )
 
-# Query
 query = "How to improve energy levels and maintain balance?"
 
-# Retrieve results
-similarity_results = similarity_retriever.invoke(query)
-multiquery_results= multiquery_retriever.invoke(query)
+similarity_retriever_results = similarity_retriever.invoke(query)
+multiquery_retriever_results = multiquery_retriever.invoke(query)
 
-for i, doc in enumerate(similarity_results):
-    print(f"\n--- Result {i+1} ---")
-    print(doc.page_content)
+print("<====================similarity_retriever_results==================>")
 
-print("*"*150)
+for i, result in enumerate (similarity_retriever_results):
+    print(f"\n----Result {i+1}----")
+    print(f"{result.page_content}")
 
-for i, doc in enumerate(multiquery_results):
-    print(f"\n--- Result {i+1} ---")
-    print(doc.page_content)
+print("<====================multiquery_retriever_results==================>")
+
+for i, result in enumerate (multiquery_retriever_results):
+    print(f"\n----Result {i+1}----")
+    print(f"{result.page_content}")

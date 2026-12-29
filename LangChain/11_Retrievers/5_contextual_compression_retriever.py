@@ -1,12 +1,13 @@
 # Contextual Compression Retriever
+from dotenv import load_dotenv
+from langchain_groq import ChatGroq
+from langchain_core.documents import Document
 from langchain_community.vectorstores import FAISS
 from langchain_huggingface import HuggingFaceEmbeddings
-from langchain_groq import ChatGroq
-from langchain_classic.retrievers.contextual_compression import ContextualCompressionRetriever, LLMChainExtractor
-from langchain_core.documents import Document
-from dotenv import load_dotenv
+from langchain_classic.retrievers.document_compressors import LLMChainExtractor
+from langchain_classic.retrievers.contextual_compression import ContextualCompressionRetriever 
+
 load_dotenv()
-llm = ChatGroq(model_name="llama-3.1-8b-instant")
 
 # Recreate the document objects from the previous data
 docs = [
@@ -37,27 +38,36 @@ docs = [
 
 # Create a FAISS vector store from the documents
 embedding_model = HuggingFaceEmbeddings(model_name='sentence-transformers/all-MiniLM-L6-v2')
-vectorstore = FAISS.from_documents(
-    embedding = embedding_model,
-    documents=docs
-)
 
+# Create a vectorstore
+vectorstore = FAISS.from_documents(documents=docs,embedding=embedding_model)
 
-base_retriever = vectorstore.as_retriever({"search_kwargs":5})
+# Setup the base retriever
+retriever = vectorstore.as_retriever(search_type='similarity',kwargs={"k":5})
 
-# Set up the compressor using an LLM
+# Setup the Compressor using a LLM
+llm = ChatGroq(model="openai/gpt-oss-120b")
 compressor = LLMChainExtractor.from_llm(llm)
 
-# Create the contextual compression retriever
-compression_retriever = ContextualCompressionRetriever(
-    base_retriever=base_retriever,
+# Create the Contextual Compression Retriever
+compressoin_retriever    = ContextualCompressionRetriever(
+    base_retriever=retriever,
     base_compressor=compressor
 )
 
-# Query the retriever
-query = "What is photosynthesis?"
-compressed_results = compression_retriever.invoke(query)
+query = "What is Photosynthesis?"
 
-for i, doc in enumerate(compressed_results):
-    print(f"\n--- Result {i+1} ---")
-    print(doc.page_content)
+compressoin_retriever_results = compressoin_retriever.invoke(query)
+similarity_retriever_results = retriever.invoke(query)
+
+print("<====================similarity_retriever_results==================>")
+
+for i, result in enumerate (similarity_retriever_results):
+    print(f"\n----Result {i+1}----")
+    print(f"{result.page_content}")
+
+print("<====================compressoin_retriever_results==================>")
+
+for i, result in enumerate (compressoin_retriever_results):
+    print(f"\n----Result {i+1}----")
+    print(f"{result.page_content}")
